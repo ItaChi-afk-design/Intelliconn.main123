@@ -1,16 +1,15 @@
-// Import the functions you need from the SDKs
+// Import the functions you need from the SDKs you need
+import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
 import { initializeApp } from "firebase/app";
-import {
-  browserLocalPersistence,
-  getAuth,
-  setPersistence,
-} from "firebase/auth";
+import { getReactNativePersistence, initializeAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { getFunctions } from "firebase/functions";
 import { getStorage } from "firebase/storage";
-import { Platform } from "react-native";
+import { Platform } from 'react-native';
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
-// Firebase configuration
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyCETIIk_cOGA9Rrt6WkwO104n4-cdvvbow",
   authDomain: "intelliconn-20938.firebaseapp.com",
@@ -18,42 +17,35 @@ const firebaseConfig = {
   storageBucket: "intelliconn-20938.firebasestorage.app",
   messagingSenderId: "2756105278",
   appId: "1:2756105278:web:01184099cb5a9bfed82d6f",
-  measurementId: "G-GCL7STZWYY",
+  measurementId: "G-GCL7STZWYY"
 };
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-
-// Auth
-const auth = getAuth(app);
-
-// Use persistence only on web
-if (Platform.OS === "web") {
-  setPersistence(auth, browserLocalPersistence);
-}
-
-// Firestore
+const auth = initializeAuth(app, {
+  persistence: getReactNativePersistence(ReactNativeAsyncStorage)
+});
 const db = getFirestore(app);
-
-// Storage
 const storage = getStorage(app);
 
-// 🔥 IMPORTANT — Functions with region
-const functions = getFunctions(app, "asia-southeast1");
+// Initialize Functions for all platforms (web and React Native)
+let functions: any;
+import("firebase/functions").then(({ getFunctions }) => {
+  functions = getFunctions(app);
+}).catch(() => {
+  console.warn('Firebase Functions not available');
+});
 
-// Analytics (Web Only)
-let analytics: any = null;
-
-if (Platform.OS === "web") {
-  import("firebase/analytics")
-    .then(({ getAnalytics }) => {
-      analytics = getAnalytics(app);
-    })
-    .catch(() => {
-      // Analytics not available
-    });
+// Initialize Analytics only on web
+let analytics;
+if (Platform.OS === 'web') {
+  // Dynamically import analytics only on web to avoid errors in Expo Go
+  import("firebase/analytics").then(({ getAnalytics }) => {
+    analytics = getAnalytics(app);
+  }).catch(() => {
+    // Analytics not available
+  });
 }
 
-// ✅ Export AFTER everything is defined
 export { analytics, app, auth, db, functions, storage };
 
